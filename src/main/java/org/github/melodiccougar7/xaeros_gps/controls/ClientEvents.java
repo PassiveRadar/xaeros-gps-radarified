@@ -33,6 +33,10 @@ public class ClientEvents {
 //                } else {
 //                    XGPSNetwork.CHANNEL.sendToServer(new GPSTogglePacket(false));
 //                }
+                if (!(GPSItem.getGpsItem(Minecraft.getInstance().player).getItem() instanceof GPSItem gpsItem)) {
+                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_missing"), true);
+                    return;
+                }
                 ClientGPSState.gpsEnabled = !ClientGPSState.gpsEnabled;
                 XGPSNetwork.CHANNEL.sendToServer(
                         new GPSTogglePacket(ClientGPSState.gpsEnabled)
