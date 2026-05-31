@@ -22,6 +22,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.EnergyStorage;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.github.melodiccougar7.xaeros_gps.XaerosGPS;
 import org.github.melodiccougar7.xaeros_gps.client.tooltip.BatteryTooltipComponent;
 
 import javax.annotation.Nonnull;
@@ -141,7 +142,6 @@ public abstract class AbstractEnergyItem extends Item {
         };
     }
 
-    // TODO MAKE THES MORE ROBUST WITH ItemStacks of multiple batteries
     public boolean hasBattery(ItemStack stack) {
         return stack.hasTag() && stack.getTag().contains("BatteryStack");
     }
@@ -162,18 +162,14 @@ public abstract class AbstractEnergyItem extends Item {
 
     @Override
     public boolean overrideStackedOnOther(ItemStack thisStack, Slot slot, ClickAction action, Player player) {
-        if (action != ClickAction.SECONDARY)
-            return false;
+//        if (action != ClickAction.SECONDARY)
+//            return false;
         ItemStack slotStack = slot.getItem();
-        if (slotStack.getItem() instanceof ItemBattery) {
+        if (slotStack.getItem() instanceof ItemBattery && thisStack.getItem() instanceof GPSItem) {
             if (!player.level().isClientSide()) {
                 if (hasBattery(thisStack)) {
-                    player.getInventory().placeItemBackInInventory(getInsertedBattery(thisStack));
+                    swapBatteries(thisStack, slotStack, player);
                 }
-                ItemStack batteryToInsert = slotStack.split(1);
-                setInsertedBattery(thisStack, batteryToInsert);
-                thisStack.getOrCreateTag()
-                        .putString("battery_type", ForgeRegistries.ITEMS.getKey(batteryToInsert.getItem()).toString());
             }
             return true;
         }
@@ -181,29 +177,27 @@ public abstract class AbstractEnergyItem extends Item {
     }
 
     @Override
-    public boolean overrideOtherStackedOnMe(ItemStack thisStack,
-                                            ItemStack other,
-                                            Slot slot,
-                                            ClickAction action,
-                                            Player player,
-                                            SlotAccess access) {
-        if (action != ClickAction.SECONDARY)
-            return false; // right click
-        if (other.getItem() instanceof ItemBattery battery) {
+    public boolean overrideOtherStackedOnMe(ItemStack thisStack, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess access) {
+//        if (action != ClickAction.SECONDARY)
+//            return false; // right click
+        if (other.getItem() instanceof ItemBattery battery && thisStack.getItem() instanceof GPSItem gpsItem) {
             if (!player.level().isClientSide()) {
-                int space = getCapacity() - getEnergy(thisStack);
-                int available = battery.getEnergy(other);
-                int transfer = Math.min(space, available);
-                if (transfer > 0) {
-                    setEnergy(thisStack, getEnergy(thisStack) + transfer);
-                    battery.setEnergy(other, available - transfer);
-                }
-
+                swapBatteries(thisStack, other, player);
             }
-            thisStack.getOrCreateTag().putString("battery_type", ForgeRegistries.ITEMS.getKey(battery).toString());
             return true;
         }
         return false;
+    }
+
+    public void swapBatteries(ItemStack gpsStack, ItemStack batteryStack, Player player) {
+        if (hasBattery(gpsStack)) {
+            player.getInventory().placeItemBackInInventory(getInsertedBattery(gpsStack));
+        }
+        ItemStack batteryToInsert = batteryStack.split(1);
+        setInsertedBattery(gpsStack, batteryToInsert);
+        //gpsStack.getOrCreateTag().putString("battery_type", ForgeRegistries.ITEMS.getKey(batteryToInsert.getItem()).toString());
+        //batteryStack.shrink(1); // radar forgot to do this I think
+        batteryStack.shrink(1);
     }
 
     @Override
@@ -212,44 +206,18 @@ public abstract class AbstractEnergyItem extends Item {
     }
 
     @Override
-    public int getBarWidth(ItemStack stack) {
-        return Math.round(Item.MAX_BAR_WIDTH * getEnergy(stack) / getCapacity());
-    }
-
-    @Override
-    public int getBarColor(ItemStack stack) {
-        float ratio = (float) getEnergy(stack) / getCapacity();
-        int r = (int) (255 * (1.0f - ratio));
-        int g = (int) (255 * ratio);
-        int b = (int) (200 * ratio);
-        return (r << 16) | (g << 8) | b;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack,
-                                @Nullable Level level,
-                                List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, level, tooltipComponents, isAdvanced);
-        int energy = getEnergy(stack);
-        tooltipComponents.add(Component.translatable("tooltip.xaeros_gps.charge")
-                .withStyle(ChatFormatting.YELLOW)
-                .append(energy + " / " + getCapacity()));
-    }
-
-    @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
         if (!Screen.hasShiftDown())
             return Optional.empty();
-        if (!stack.hasTag() || !stack.getTag().contains("battery_type"))
+        if (!stack.hasTag() || !stack.getTag().contains("BatteryStack"))
             return Optional.empty();
-        String type = stack.getTag().getString("battery_type");
-        if (type.isEmpty())
-            return Optional.empty();
-        ResourceLocation id = new ResourceLocation(type);
-        Item item = ForgeRegistries.ITEMS.getValue(id);
-        if (item == null)
-            return Optional.empty();
-        return Optional.of(new BatteryTooltipComponent(new ItemStack(item)));
+//        String type = ForgeRegistries.ITEMS.getKey(ItemStack.of(stack.getTag().getCompound("BatteryStack")).getItem()).toString();
+//        if (type.isEmpty())
+//            return Optional.empty();
+//        ResourceLocation id = new ResourceLocation(type);
+//        Item item = ForgeRegistries.ITEMS.getValue(id);
+//        if (item == null)
+//            return Optional.empty();
+        return Optional.of(new BatteryTooltipComponent(ItemStack.of(stack.getTag().getCompound("BatteryStack"))));
     }
 }

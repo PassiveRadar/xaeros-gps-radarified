@@ -1,19 +1,23 @@
 package org.github.melodiccougar7.xaeros_gps.items;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickAction;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
+import org.github.melodiccougar7.xaeros_gps.XaerosGPS;
+import org.github.melodiccougar7.xaeros_gps.controls.ClientGPSState;
+import org.github.melodiccougar7.xaeros_gps.network.GPSTogglePacket;
+import org.github.melodiccougar7.xaeros_gps.network.XGPSNetwork;
 import org.github.melodiccougar7.xaeros_gps.registry.ItemRegistry;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
@@ -22,8 +26,6 @@ import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import javax.annotation.Nullable;
 import java.util.List;
-
-import static org.github.melodiccougar7.xaeros_gps.registry.ItemRegistry.BATTERY;
 
 public class GPSItem extends AbstractEnergyItem implements ICurioItem {
 
@@ -44,35 +46,21 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
         if (stack.hasTag() && stack.getTag().contains("on")) {
             return stack.getTag().getBoolean("on");
         }
-        // return false if no tag is present (create tag on item creation)
+        // return false if no tag is present (create tag when turned on)
         return false;
     }
     public static boolean isGPSOutOfEnergy(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("energy")) {
-            int energy = stack.getTag().getInt("energy");
-            return energy == 0;
+        if (stack.hasTag() && stack.getTag().contains("BatteryStack")) {
+            ItemStack batteryStack = ItemStack.of(stack.getTag().getCompound("BatteryStack"));
+            if (batteryStack.hasTag() && batteryStack.getTag().contains("energy") && batteryStack.getItem() instanceof ItemBattery batteryItem) {
+                int energy = batteryItem.getEnergy(batteryStack);
+                return energy == 0;
+            } else {
+                return true; // if there's no tag, it's out of energy
+            }
         }
-        // return false if no energy tag is present (create tag on item creation)
         return false;
     }
-
-//    @Override
-//    public void curioTick(SlotContext slotContext, ItemStack stack) {
-//        if (slotContext.entity().level().getGameTime() % 20 == 0) {
-//            // failsafe to ensure that tag is created at some point
-//            if (!stack.hasTag()) {
-//                stack.getOrCreateTag().putInt("energy", 0);
-//                stack.getOrCreateTag().putBoolean("on", false);
-//            }
-//            boolean active = stack.getTag().getBoolean("on");
-//            if (active) {
-//                int energy = stack.getTag().getInt("energy");
-//                CompoundTag tag = stack.getOrCreateTag();
-//                // ensure that this doesn't drop below zero
-//                tag.putInt("energy", energy - 1);
-//            }
-//        }
-//    }
 
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
@@ -136,26 +124,32 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
             TooltipFlag isAdvanced
     ) {
         super.appendHoverText(stack, level, tooltipComponents, isAdvanced);
+
+        int energy = getEnergy(getInsertedBattery(stack));
+            tooltipComponents.add(Component.translatable("tooltip.xaeros_gps.charge")
+                    .withStyle(ChatFormatting.YELLOW)
+                    .append(energy + " / " + getCapacity()));
+
         boolean isShiftDown = false;
         if (level != null && level.isClientSide()) {
             isShiftDown = Screen.hasShiftDown();
         }
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains("energy")) {
+        //CompoundTag tag = stack.getTag();
+        //if (tag != null && tag.contains("energy")) {
             if(isShiftDown) {
                 tooltipComponents.add(Component.translatable("tooltip.xaeros_gps.gps1").withStyle(ChatFormatting.WHITE));
                 tooltipComponents.add(Component.translatable("tooltip.xaeros_gps.gps2").withStyle(ChatFormatting.WHITE));
             } else {
                 tooltipComponents.add(Component.translatable("tooltip.xaeros_gps.shift").withStyle(ChatFormatting.GRAY));
             }
-        }
+        //}
     }
 
     public static ItemStack getGpsItem(Player player) {
-        if (player == null)
-            return ItemStack.EMPTY;
+        if (player == null) return ItemStack.EMPTY;
+
         return CuriosApi.getCuriosInventory(player).resolve().map(curiosInventory -> {
-            var optStacks = curiosInventory.getStacksHandler("gps_slot");
+            var optStacks = curiosInventory.getStacksHandler("gps");
             if (optStacks.isPresent()) {
                 var stacks = optStacks.get().getStacks();
                 for (int i = 0; i < stacks.getSlots(); i++) {
@@ -168,4 +162,47 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
             return ItemStack.EMPTY;
         }).orElse(ItemStack.EMPTY);
     }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.round(Item.MAX_BAR_WIDTH * getEnergy(getInsertedBattery(stack)) / getCapacity());
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        float ratio = (float) getEnergy(getInsertedBattery(stack)) / getCapacity();
+        int r = (int) (255 * (1.0f - ratio));
+        int g = (int) (255 * ratio);
+        int b = (int) (200 * ratio);
+        return (r << 16) | (g << 8) | b;
+    }
+
+// Does not work due to a bug with Curios. In the vanilla code, the item stack is copied over before any changes from this event are applied
+//    @Override
+//    public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
+//        if (!newStack.isEmpty() && newStack.getItem() == stack.getItem()) return; // check to see if the GPS was swapped or removed
+//        Player player = (Player) slotContext.entity();
+//        if (!player.level().isClientSide) {
+//            XaerosGPS.LOGGER.info("level is serverside, check for tag");
+//            if (stack.hasTag() && stack.getTag().contains("on")) {
+//                stack.getOrCreateTag().putBoolean("on", false);
+//                XaerosGPS.LOGGER.info(String.valueOf(stack.getOrCreateTag().getBoolean("on")));
+//            }
+//            player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_off"), true);
+//        } else {
+//            ClientGPSState.gpsEnabled = false;
+//            player.level().playLocalSound(
+//                    new BlockPos(
+//                            (int) player.getX(),
+//                            (int) player.getY(),
+//                            (int) player.getZ()
+//                    ),
+//                    SoundEvents.UI_BUTTON_CLICK.get(),
+//                    SoundSource.PLAYERS,
+//                    0.35f,
+//                    0.8f, // don't query state because it is getting turned off
+//                    false
+//            );
+//        }
+//    }
 }

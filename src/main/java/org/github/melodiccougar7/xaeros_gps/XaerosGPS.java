@@ -28,7 +28,7 @@ public class XaerosGPS {
     // Define mod id in a common place for everything to reference
     public static final String MODID = "xaeros_gps";
     // Directly reference a slf4j logger
-    private static final Logger LOGGER = LogUtils.getLogger();
+    public static final Logger LOGGER = LogUtils.getLogger();
 
 
     public XaerosGPS() {

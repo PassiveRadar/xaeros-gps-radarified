@@ -8,15 +8,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.github.melodiccougar7.xaeros_gps.XaerosGPS;
-import org.github.melodiccougar7.xaeros_gps.client.tooltip.BatteryTooltipComponent;
-import org.github.melodiccougar7.xaeros_gps.client.tooltip.ClientBatteryTooltipComponent;
+import org.github.melodiccougar7.xaeros_gps.items.GPSItem;
 import org.github.melodiccougar7.xaeros_gps.network.GPSTogglePacket;
 import org.github.melodiccougar7.xaeros_gps.network.XGPSNetwork;
 import xaero.map.gui.GuiMap;
@@ -37,6 +32,10 @@ public class ClientEvents {
                     Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_missing"), true);
                     return;
                 }
+                if (GPSItem.isGPSOutOfEnergy(GPSItem.getGpsItem(Minecraft.getInstance().player))) {
+                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_out_of_energy"), true);
+                    return;
+                }
                 ClientGPSState.gpsEnabled = !ClientGPSState.gpsEnabled;
                 XGPSNetwork.CHANNEL.sendToServer(
                         new GPSTogglePacket(ClientGPSState.gpsEnabled)
@@ -53,13 +52,13 @@ public class ClientEvents {
                         SoundEvents.UI_BUTTON_CLICK.get(),
                         SoundSource.PLAYERS,
                         0.35f,
-                        !ClientGPSState.gpsEnabled ? 1.2f : 0.8f,
+                        ClientGPSState.gpsEnabled ? 1.2f : 0.8f,
                         false
                         );
                 if (ClientGPSState.gpsEnabled) {
-                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_on"), true);
+                    player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_on"), true);
                 } else {
-                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_off"), true);
+                    player.displayClientMessage(Component.translatable("client.xaeros_gps.gps_off"), true);
                 }
 
             }

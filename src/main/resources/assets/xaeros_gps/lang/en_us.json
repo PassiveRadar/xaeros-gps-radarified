@@ -19,6 +19,8 @@
 
   "client.xaeros_gps.gps_off": "GPS off",
   "client.xaeros_gps.gps_on": "GPS on",
+  "client.xaeros_gps.gps_missing": "You don't have a GPS equipped ...",
+  "client.xaeros_gps.gps_out_of_energy": "Your GPS is out of battery",
 
   "itemGroup.xaeros_gps": "Xaero's GPS"
 }

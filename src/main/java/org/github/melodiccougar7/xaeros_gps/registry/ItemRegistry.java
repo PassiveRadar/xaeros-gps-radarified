@@ -26,12 +26,32 @@ public class ItemRegistry {
                     .title(Component.translatable("itemGroup.xaeros_gps"))
                     .icon(() -> new ItemStack(ItemRegistry.GPS.get()))
                     .displayItems((parameters, output) -> {
+                        // GPS
                         output.accept(ItemRegistry.GPS.get());
-                        ItemStack fullBattery = new ItemStack(ItemRegistry.RECHARGEABLE_BATTERY.get());
+
+                        // Full rechargeable battery
+                        ItemStack fullRBattery = new ItemStack(ItemRegistry.RECHARGEABLE_BATTERY.get());
+                        ItemBattery batteryRItem = (ItemBattery) fullRBattery.getItem();
+                        batteryRItem.setEnergy(fullRBattery, batteryRItem.getCapacity());
+                        output.accept(fullRBattery);
+
+                        // Full battery
+                        ItemStack fullBattery = new ItemStack(ItemRegistry.BATTERY.get());
                         ItemBattery batteryItem = (ItemBattery) fullBattery.getItem();
                         batteryItem.setEnergy(fullBattery, batteryItem.getCapacity());
                         output.accept(fullBattery);
-                        output.accept(ItemRegistry.BATTERY.get());
+
+                        // Empty rechargeable battery
+                        ItemStack emptyRBattery = new ItemStack(ItemRegistry.RECHARGEABLE_BATTERY.get());
+                        ItemBattery emptyRBatteryItem = (ItemBattery) fullRBattery.getItem();
+                        emptyRBatteryItem.setEnergy(fullRBattery, 0);
+                        output.accept(emptyRBattery);
+
+                        // Empty battery
+                        ItemStack emptyBattery = new ItemStack(ItemRegistry.BATTERY.get());
+                        ItemBattery emptyBatteryItem = (ItemBattery) emptyBattery.getItem();
+                        batteryItem.setEnergy(emptyBattery, emptyBatteryItem.getCapacity());
+                        output.accept(emptyBattery);
                     })
                     .build());
 }

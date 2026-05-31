@@ -55,7 +55,6 @@ public abstract class WMKeybindDisabler {
                 XGPSNetwork.CHANNEL.sendToServer(
                         new GPSTogglePacket(ClientGPSState.gpsEnabled)
                 );
-                return;
             }
             if (GPSItem.isGPSOutOfEnergy(gps)) {
                 ci.cancel();
