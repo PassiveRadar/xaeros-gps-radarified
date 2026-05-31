@@ -1,0 +1,14 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "gps_for_xaeros:item/gps_b_off"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "gps_for_xaeros:on": 1.0
+      },
+      "model": "gps_for_xaeros:item/gps_on"
+    }
+  ]
+}

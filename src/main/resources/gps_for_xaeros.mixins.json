@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.github.melodiccougar7.gps_for_xaeros.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "gps_for_xaeros.refmap.json",
+  "mixins": [
+
+  ],
+  "client": [
+    "WMKeybindDisabler",
+    "renderMessageScreenInvoker",
+    "WorldMapDisabler"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

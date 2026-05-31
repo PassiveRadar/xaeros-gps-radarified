@@ -45,7 +45,7 @@ minecraft {
             // You can set various levels here.
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
-            args '-mixin.config=xaeros_gps.mixins.json'
+            args '-mixin.config=gps_for_xaeros.mixins.json'
             mods {
                 "${mod_id}" {
                     source sourceSets.main

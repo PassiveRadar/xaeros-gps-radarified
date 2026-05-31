@@ -1,0 +1,26 @@
+{
+  "gui.xaero_no_worldmap_no_gps_message": "You don't have a GPS equipped ...",
+  "gui.xaero_no_worldmap_gps_off_message": "Your GPS is off",
+  "gui.xaero_no_worldmap_gps_out_of_energy_message": "Your GPS is out of battery",
+
+  "curios.identifier.gps": "GPS",
+
+  "item.gps_for_xaeros.battery": "Battery",
+  "item.gps_for_xaeros.gps": "GPS",
+  "item.gps_for_xaeros.rechargeable_battery": "Rechargeable Battery",
+
+  "key.gps_for_xaeros.toggle_gps": "Enable GPS",
+  "key.categories.gps_for_xaeros": "GPS for Xaero's",
+
+  "tooltip.gps_for_xaeros.shift": "Hold [SHIFT] for more information",
+  "tooltip.gps_for_xaeros.gps1": "When powered, allows the player to view satellite imagery of their surroundings.",
+  "tooltip.gps_for_xaeros.gps2": "Recharge with batteries.",
+  "tooltip.gps_for_xaeros.charge": "Charge: ",
+
+  "client.gps_for_xaeros.gps_off": "GPS off",
+  "client.gps_for_xaeros.gps_on": "GPS on",
+  "client.gps_for_xaeros.gps_missing": "You don't have a GPS equipped ...",
+  "client.gps_for_xaeros.gps_out_of_energy": "Your GPS is out of battery",
+
+  "itemGroup.gps_for_xaeros": "GPS for Xaero's"
+}

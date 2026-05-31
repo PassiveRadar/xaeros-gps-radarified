@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "gps_for_xaeros:item/gps_b_off"
+  }
+}
