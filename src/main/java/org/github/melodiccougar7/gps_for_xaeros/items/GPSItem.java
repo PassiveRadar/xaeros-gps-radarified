@@ -14,7 +14,6 @@ import org.github.melodiccougar7.gps_for_xaeros.registry.ItemRegistry;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -95,7 +94,6 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
 //    }
 
     public static void setGPSOn(ServerPlayer player, boolean active) {
-        ICuriosItemHandler curiosInventory = CuriosApi.getCuriosInventory(player).resolve().get();
         final ItemStack GPS = getGpsItem(player);
 // Deprecated to make things easier for the player, and also to show the "GPS out of battery message ever"
 //        // cut off toggle if the GPS is out of power
@@ -104,8 +102,8 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
 //            tag.putBoolean("on", false);
 //            return;
 //        }
-            CompoundTag tag = GPS.getOrCreateTag();
-            tag.putBoolean("on", active);
+        CompoundTag tag = GPS.getOrCreateTag();
+        tag.putBoolean("on", active);
     }
 
     @Override
