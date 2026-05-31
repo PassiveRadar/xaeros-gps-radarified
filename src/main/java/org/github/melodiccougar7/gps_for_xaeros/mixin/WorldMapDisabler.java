@@ -27,7 +27,7 @@ public abstract class WorldMapDisabler {
             invoker.invokeRenderMessageScreen(guiGraphics, I18n.get("gui.xaero_no_worldmap_no_gps_message", new Object[0]));
         }
 
-        if (gps.getItem() instanceof GPSItem gpsItem && gpsItem.isOutOfEnergy(gps)) {
+        if (GPSItem.isGPSOutOfEnergy(gps)) {
             ci.cancel();
             renderMessageScreenInvoker invoker = (renderMessageScreenInvoker)(Object)this;
             invoker.invokeRenderMessageScreen(guiGraphics, I18n.get("gui.xaero_no_worldmap_gps_out_of_energy_message"));
