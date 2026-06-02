@@ -7,13 +7,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.github.melodiccougar7.gps_for_xaeros.ModClass;
+import org.github.melodiccougar7.gps_for_xaeros.GPSMod;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
-@Mod.EventBusSubscriber(modid = ModClass.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = GPSMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 
-public class XGPSKeybinds{
+public class GPSKeybinds {
 
     public static KeyMapping TOGGLE_GPS;
     private static final Logger LOGGER = LogUtils.getLogger();

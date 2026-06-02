@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.github.melodiccougar7.gps_for_xaeros.controls.ClientGPSState;
 import org.github.melodiccougar7.gps_for_xaeros.items.GPSItem;
 import org.github.melodiccougar7.gps_for_xaeros.network.GPSTogglePacket;
-import org.github.melodiccougar7.gps_for_xaeros.network.XGPSNetwork;
+import org.github.melodiccougar7.gps_for_xaeros.network.GPSNetwork;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xaero.map.controls.ControlsHandler;
 import xaero.map.controls.ControlsRegister;
 
-@Mixin(value = ControlsHandler.class, remap = false)
+@Mixin(value = ControlsHandler.class)
 public abstract class WMKeybindDisabler {
 
     @Inject (
@@ -26,7 +26,7 @@ public abstract class WMKeybindDisabler {
         ordinal = 0),
         cancellable = true
     )
-    private void injectBeforeSetScreen(KeyMapping kb, boolean tickEnd, boolean isRepeat, CallbackInfo ci) {
+    private void gps$injectBeforeSetScreen(KeyMapping kb, boolean tickEnd, boolean isRepeat, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         final ItemStack gps = GPSItem.getGpsItem(player);
@@ -52,7 +52,7 @@ public abstract class WMKeybindDisabler {
                 if (player != null) {
                     ClientGPSState.gpsEnabled = true;
                 }
-                XGPSNetwork.CHANNEL.sendToServer(
+                GPSNetwork.CHANNEL.sendToServer(
                         new GPSTogglePacket(ClientGPSState.gpsEnabled)
                 );
             }

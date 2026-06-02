@@ -13,7 +13,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.github.melodiccougar7.gps_for_xaeros.items.GPSItem;
 import org.github.melodiccougar7.gps_for_xaeros.network.GPSTogglePacket;
-import org.github.melodiccougar7.gps_for_xaeros.network.XGPSNetwork;
+import org.github.melodiccougar7.gps_for_xaeros.network.GPSNetwork;
 import xaero.map.gui.GuiMap;
 
 public class ClientEvents {
@@ -21,28 +21,27 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            while (XGPSKeybinds.TOGGLE_GPS.consumeClick()) {
+            while (GPSKeybinds.TOGGLE_GPS.consumeClick()) {
+                ClientLevel level = Minecraft.getInstance().level;
+                Player player = Minecraft.getInstance().player;
 // Deprecated to make things simpler for the player
 //                if (Minecraft.getInstance().screen == null) {
 //                    XGPSNetwork.CHANNEL.sendToServer(new GPSTogglePacket(true));
 //                } else {
 //                    XGPSNetwork.CHANNEL.sendToServer(new GPSTogglePacket(false));
 //                }
-                if (!(GPSItem.getGpsItem(Minecraft.getInstance().player).getItem() instanceof GPSItem gpsItem)) {
-                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.gps_for_xaeros.gps_missing"), true);
+                if (!(GPSItem.getGpsItem(player).getItem() instanceof GPSItem gpsItem)) {
+                    player.displayClientMessage(Component.translatable("client.gps_for_xaeros.gps_missing"), true);
                     return;
                 }
-                if (GPSItem.isGPSOutOfEnergy(GPSItem.getGpsItem(Minecraft.getInstance().player))) {
-                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.gps_for_xaeros.gps_out_of_energy"), true);
+                if (GPSItem.isGPSOutOfEnergy(GPSItem.getGpsItem(player))) {
+                    player.displayClientMessage(Component.translatable("client.gps_for_xaeros.gps_out_of_energy"), true);
                     return;
                 }
                 ClientGPSState.gpsEnabled = !ClientGPSState.gpsEnabled;
-                XGPSNetwork.CHANNEL.sendToServer(
+                GPSNetwork.CHANNEL.sendToServer(
                         new GPSTogglePacket(ClientGPSState.gpsEnabled)
                 );
-
-                ClientLevel level = Minecraft.getInstance().level;
-                Player player = Minecraft.getInstance().player;
                 level.playLocalSound(
                         new BlockPos(
                         (int) player.getX(),
@@ -69,7 +68,7 @@ public class ClientEvents {
     public static void onScreenClosing(ScreenEvent.Closing event) {
         Screen screen = event.getScreen();
         if (GuiMap.class.isInstance(screen)) {
-            XGPSNetwork.CHANNEL.sendToServer(new GPSTogglePacket(false));
+            GPSNetwork.CHANNEL.sendToServer(new GPSTogglePacket(false));
             Minecraft.getInstance().player.displayClientMessage(Component.translatable("client.gps_for_xaeros.gps_off"), true);
         }
     }

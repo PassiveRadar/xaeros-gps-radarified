@@ -5,30 +5,37 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
-// Class written by ActiveRadar
+import java.util.List;
 
 public class ClientBatteryTooltipComponent implements ClientTooltipComponent {
-
-    private final ItemStack battery;
+    private static final int ICON_SIZE = 16;
+    private static final int SPACING = 2;
+    private final List<ItemStack> batteries;
 
     public ClientBatteryTooltipComponent(BatteryTooltipComponent component) {
-        this.battery = component.battery();
+        this.batteries = component.batteries();
     }
 
     @Override
     public int getHeight() {
-        return 20;
+        if (batteries.isEmpty()) {
+            return 0;
+        }
+        return ICON_SIZE;
     }
 
     @Override
     public int getWidth(Font font) {
-        return 18 + 4 + font.width(battery.getHoverName());
+        return batteries.isEmpty() ? 0 : batteries.size() * (ICON_SIZE + SPACING) - SPACING;
     }
 
     @Override
     public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
-        graphics.renderItem(battery, x, y + 1);
-        graphics.renderItemDecorations(font, battery, x, y + 1);
-        graphics.drawString(font, battery.getHoverName(), x + 18 + 4, y + 5, 0xFFFFFF, true);
+        for (int i = 0; i < batteries.size(); i++) {
+            ItemStack battery = batteries.get(i);
+            int drawX = x + i * (ICON_SIZE + SPACING);
+            graphics.renderItem(battery, drawX, y);
+            graphics.renderItemDecorations(font, battery, drawX, y);
+        }
     }
 }

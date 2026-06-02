@@ -5,12 +5,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import org.github.melodiccougar7.gps_for_xaeros.registry.ItemRegistry;
+import org.github.melodiccougar7.gps_for_xaeros.client.tooltip.GPSTooltipHelper;
+import org.github.melodiccougar7.gps_for_xaeros.registry.GPSItemRegistry;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
@@ -18,13 +22,13 @@ import top.theillusivec4.curios.api.type.capability.ICurioItem;
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class GPSItem extends AbstractEnergyItem implements ICurioItem {
+public class GPSItem extends BatteryPoweredItem implements ICurioItem {
 
-    public static final int MAX_ENERGY = 1000;
+    public static final int MAX_ENERGY = 0; // Additive for batteries ontop ie if they have an internal power buffer.
     public static final int MAX_TRANSFER = 100;
 
     public GPSItem() {
-        super(new Properties().stacksTo(1), MAX_ENERGY, MAX_TRANSFER, true, false, 1000);
+        super(new Properties().stacksTo(1), MAX_ENERGY, MAX_TRANSFER, MAX_TRANSFER, 0, 10);
     }
 
     @Override
@@ -41,16 +45,10 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
         return false;
     }
     public static boolean isGPSOutOfEnergy(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("BatteryStack")) {
-            ItemStack batteryStack = ItemStack.of(stack.getTag().getCompound("BatteryStack"));
-            if (batteryStack.hasTag() && batteryStack.getTag().contains("energy") && batteryStack.getItem() instanceof ItemBattery batteryItem) {
-                int energy = batteryItem.getEnergy(batteryStack);
-                return energy == 0;
-            } else {
-                return true; // if there's no tag, it's out of energy
-            }
+        if (stack.getItem() instanceof GPSItem gpsItem) {
+            return gpsItem.getCombinedEnergyStored(stack) <= 0;
         }
-        return false;
+        return true;
     }
 
     @Override
@@ -58,113 +56,136 @@ public class GPSItem extends AbstractEnergyItem implements ICurioItem {
         if (slotContext.entity().level().isClientSide())
             return;
         if (isGPSOn(stack)) {
-            ItemStack battery = getInsertedBattery(stack);
-            if (!battery.isEmpty() && battery.getItem() instanceof ItemBattery batteryItem) {
-                if (slotContext.entity().tickCount % 20 == 0) {
-                    int batteryEnergy = batteryItem.getEnergy(battery);
-                    if (batteryEnergy > 0) {
-                        batteryItem.setEnergy(battery, batteryEnergy - 1);
-                        setInsertedBattery(stack, battery);
-                    } else {
-                        if (slotContext.entity() instanceof ServerPlayer player) {
-                            setGPSOn(player, false);
-                        }
-                    }
-                }
-            } else {
-                // Turn off when there's no power.
-                if (slotContext.entity() instanceof ServerPlayer player) {
-                    setGPSOn(player, false);
+            if (isGPSOutOfEnergy(stack)) {
+                setGPSOn(stack, false);
+            } else if (slotContext.entity().tickCount % 20 == 0) {
+                int extracted = this.extractForAction(stack, 1, false);
+                if (extracted == 0) {
+                    setGPSOn(stack, false);
                 }
             }
         }
     }
 
-    //@Override
-    // rework this entirely to consume batteries 100% if they aren't chargeable
-    // or just to swap batteries out I guess
-//    public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack inc, Slot slot, ClickAction action, Player player, SlotAccess access) {
-//        if (inc.is(BATTERY.get())) {
-//            inc.shrink(1);
-//            CompoundTag tag = stack.getOrCreateTag();
-//            tag.putInt("energy", 1000);
-//            return true;
-//        }
-//        return false;
-//    }
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+        if (level.isClientSide() || !(entity instanceof Player player)) {
+            return;
+        }
 
-    public static void setGPSOn(ServerPlayer player, boolean active) {
-        final ItemStack GPS = getGpsItem(player);
-// Deprecated to make things easier for the player, and also to show the "GPS out of battery message ever"
-//        // cut off toggle if the GPS is out of power
-//        if (GPS.getTag().getInt("energy") == 0) {
-//            CompoundTag tag = GPS.getOrCreateTag();
-//            tag.putBoolean("on", false);
-//            return;
-//        }
-        CompoundTag tag = GPS.getOrCreateTag();
+        if (isGPSOn(stack)) {
+            if (isGPSOutOfEnergy(stack)) {
+                setGPSOn(stack, false);
+            } else if (entity.tickCount % 20 == 0) {
+                int extracted = this.extractForAction(stack, 1, false);
+                if (extracted == 0) {
+                    setGPSOn(stack, false);
+                }
+            }
+        }
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        
+        if (player.isShiftKeyDown()) {
+            return super.use(level, player, hand);
+        }
+
+        if (!level.isClientSide()) {
+            boolean isOn = isGPSOn(stack);
+            if (!isOn && isGPSOutOfEnergy(stack)) {
+                if (!hasBattery(stack)) {
+                    player.displayClientMessage(Component.translatable("client.gps_for_xaeros.no_battery"), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("client.gps_for_xaeros.no_battery_power"), true);
+                }
+                return InteractionResultHolder.fail(stack);
+            }
+            setGPSOn(stack, !isOn);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+
+    public static void setGPSOn(ItemStack stack, boolean active) {
+        if (stack.isEmpty()) return;
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putBoolean("on", active);
     }
 
     @Override
-    public void appendHoverText(
+    protected void appendUnshiftedHoverText(
             ItemStack stack,
             @Nullable Level level,
             List<Component> tooltipComponents,
             TooltipFlag isAdvanced
     ) {
-        super.appendHoverText(stack, level, tooltipComponents, isAdvanced);
+        tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.gps2").withStyle(ChatFormatting.DARK_GRAY));
+    }
 
-        int energy = getEnergy(getInsertedBattery(stack));
-            tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.charge")
-                    .withStyle(ChatFormatting.YELLOW)
-                    .append(energy + " / " + getCapacity()));
-
-        boolean isShiftDown = false;
-        if (level != null && level.isClientSide()) {
-            isShiftDown = Screen.hasShiftDown();
-        }
-        //CompoundTag tag = stack.getTag();
-        //if (tag != null && tag.contains("energy")) {
-            if(isShiftDown) {
-                tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.gps1").withStyle(ChatFormatting.WHITE));
-                tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.gps2").withStyle(ChatFormatting.WHITE));
-            } else {
-                tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.shift").withStyle(ChatFormatting.GRAY));
-            }
-        //}
+    @Override
+    protected void appendShiftHoverText(
+            ItemStack stack,
+            @Nullable Level level,
+            List<Component> tooltipComponents,
+            TooltipFlag isAdvanced
+    ) {
+        tooltipComponents.add(Component.translatable("tooltip.gps_for_xaeros.gps1").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     public static ItemStack getGpsItem(Player player) {
         if (player == null) return ItemStack.EMPTY;
 
-        return CuriosApi.getCuriosInventory(player).resolve().map(curiosInventory -> {
-            var optStacks = curiosInventory.getStacksHandler("gps");
+        java.util.List<ItemStack> stacksToCheck = new java.util.ArrayList<>();
+
+        var curiosInvOpt = CuriosApi.getCuriosInventory(player).resolve();
+        if (curiosInvOpt.isPresent()) {
+            var optStacks = curiosInvOpt.get().getStacksHandler("gps");
             if (optStacks.isPresent()) {
                 var stacks = optStacks.get().getStacks();
                 for (int i = 0; i < stacks.getSlots(); i++) {
                     ItemStack stack = stacks.getStackInSlot(i);
-                    if (!stack.isEmpty() && stack.getItem() == ItemRegistry.GPS.get()) {
-                        return stack;
+                    if (!stack.isEmpty() && stack.getItem() == GPSItemRegistry.GPS.get()) {
+                        stacksToCheck.add(stack);
                     }
                 }
             }
-            return ItemStack.EMPTY;
-        }).orElse(ItemStack.EMPTY);
-    }
+        }
 
-    @Override
-    public int getBarWidth(ItemStack stack) {
-        return Math.round(Item.MAX_BAR_WIDTH * getEnergy(getInsertedBattery(stack)) / (float) getCapacity());
-    }
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!stack.isEmpty() && stack.getItem() == GPSItemRegistry.GPS.get()) {
+                stacksToCheck.add(stack);
+            }
+        }
 
-    @Override
-    public int getBarColor(ItemStack stack) {
-        float ratio = (float) getEnergy(getInsertedBattery(stack)) / getCapacity();
-        int r = (int) (255 * (1.0f - ratio));
-        int g = (int) (255 * ratio);
-        int b = (int) (200 * ratio);
-        return (r << 16) | (g << 8) | b;
+        ItemStack offhand = player.getOffhandItem();
+        if (!offhand.isEmpty() && offhand.getItem() == GPSItemRegistry.GPS.get()) {
+            stacksToCheck.add(offhand);
+        }
+
+        ItemStack firstPowered = ItemStack.EMPTY;
+        ItemStack firstFound = ItemStack.EMPTY;
+
+        for (ItemStack stack : stacksToCheck) {
+            if (isGPSOn(stack)) {
+                return stack;
+            }
+            if (firstPowered.isEmpty() && !isGPSOutOfEnergy(stack)) {
+                firstPowered = stack;
+            }
+            if (firstFound.isEmpty()) {
+                firstFound = stack;
+            }
+        }
+
+        if (!firstPowered.isEmpty()) {
+            return firstPowered;
+        }
+
+        return firstFound;
     }
 
 // Does not work due to a bug with Curios. In the vanilla code, the item stack is copied over before any changes from this event are applied

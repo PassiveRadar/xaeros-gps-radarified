@@ -21,6 +21,24 @@
   "client.gps_for_xaeros.gps_on": "GPS on",
   "client.gps_for_xaeros.gps_missing": "You don't have a GPS equipped ...",
   "client.gps_for_xaeros.gps_out_of_energy": "Your GPS is out of battery",
+  "client.gps_for_xaeros.no_battery": "No battery inserted",
+  "client.gps_for_xaeros.no_battery_power": "Battery is empty",
+
+  "tooltip.gps_for_xaeros.energy.stored": "Energy: %s/%s FE",
+  "tooltip.gps_for_xaeros.energy.percent": "Charge: %s%%",
+  "tooltip.gps_for_xaeros.energy.charge_exact": "Charge: %s/%s FE",
+  "tooltip.gps_for_xaeros.energy.self_recharge": "Passive recharge: +%s FE/t",
+  "tooltip.gps_for_xaeros.energy.host_self_recharge": "Host self generation: +%s FE/t",
+  "tooltip.gps_for_xaeros.energy.host": "Internal: %s/%s FE",
+  "tooltip.gps_for_xaeros.energy.battery": "Battery: %s/%s FE",
+  "tooltip.gps_for_xaeros.energy.battery_none": "Battery: Empty",
+  "tooltip.gps_for_xaeros.energy.battery_count": "Batteries: %s/%s",
+  "tooltip.gps_for_xaeros.energy.battery_shift_visual": "Battery charge bars:",
+  "tooltip.gps_for_xaeros.energy.battery_entry": "#%s %s - %s/%s FE",
+  "tooltip.gps_for_xaeros.energy.battery_entry_no_energy": "#%s %s - no energy data",
+  "tooltip.gps_for_xaeros.energy.total": "Total power: %s/%s FE",
+  "tooltip.gps_for_xaeros.hold_for_details": "Hold [%s] for details",
+  "tooltip.gps_for_xaeros.key.shift": "Shift",
 
   "itemGroup.gps_for_xaeros": "GPS for Xaero's"
 }
